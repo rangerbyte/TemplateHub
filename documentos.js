@@ -6,6 +6,9 @@ const CONFIG = {
   // Déjalo vacío: se usa la dirección donde esté publicada la app.
   // Rellénalo (p. ej. "https://usuario.github.io/TemplateHub/") para compartir desde una copia local.
   urlPublica: "",
+  // Cuenta de Outlook en el ordenador: "trabajo" (Microsoft 365) o "personal" (outlook.com, hotmail).
+  // En el móvil se abre la aplicación Outlook, sea cual sea la cuenta.
+  outlook: "trabajo",
 };
 
 const DOCUMENTOS = [

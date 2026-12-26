@@ -3,16 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Documentos de montes y medio ambiente</title>
-<meta name="description" content="Impresos y esquemas de quemas, cambio de uso forestal, madera y daños de lobo en Castilla y León, para descargar o compartir por Telegram, correo o código QR.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d24'/%3E%3Cpath d='M9 6h10l5 5v15H9z' fill='%23fff'/%3E%3Cpath d='M12 15h9M12 19h9M12 23h5' stroke='%230b3d24' stroke-width='2'/%3E%3C/svg%3E">
+<title>TemplateHub</title>
+<meta name="description" content="Impresos y esquemas de quemas, cambio de uso forestal, madera y daños de lobo en Castilla y León, para descargar o compartir por Telegram, Outlook o código QR.">
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="cabecera">
   <div>
-    <h1 id="titulo">Documentos de montes y medio ambiente</h1>
-    <p id="intro">Envía un impreso o esquema por Telegram o correo, o enseña su código QR. Marca varios para enviarlos juntos.</p>
+    <h1><img src="iconos/icono.svg" alt="" width="56" height="56">TemplateHub</h1>
+    <p class="lema" id="titulo">Documentos de montes y medio ambiente</p>
+    <p id="intro">Envía un impreso o esquema por Telegram u Outlook, o enseña su código QR. Marca varios para enviarlos juntos.</p>
   </div>
   <button type="button" class="boton" id="qr-todos">QR de todos los documentos</button>
   <a class="boton" id="ver-todos" href="./" hidden>Ver todos los documentos</a>
@@ -63,6 +67,15 @@
       <button type="button" class="boton" id="d-imprimir">Imprimir cartel</button>
     </div>
   </div>
+</dialog>
+
+<dialog id="visor" aria-labelledby="v-titulo">
+  <div class="v-barra">
+    <h2 id="v-titulo"></h2>
+    <a class="boton" id="v-descargar">Descargar</a>
+    <button type="button" class="boton principal" id="v-cerrar">Cerrar</button>
+  </div>
+  <div class="v-paginas" id="v-paginas" tabindex="0" aria-label="Páginas del documento"></div>
 </dialog>
 
 <section id="cartel" aria-hidden="true"><h2></h2><img alt=""><p>Escanea el código con la cámara del móvil</p><small></small></section>

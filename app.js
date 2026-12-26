@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const porId = new Map(DOCUMENTOS.map((d) => [d.id, d]));
 const marcados = new Set();
-const CANALES = [["telegram", "Telegram"], ["correo", "Correo"], ["qr", "QR"]];
+const CANALES = [["telegram", "Telegram"], ["correo", "Outlook"], ["qr", "QR"]];
 
 const base = new URL(CONFIG.urlPublica || "./", location.href.split(/[?#]/)[0]).href;
 const esLocal = !/^https?:/.test(base) || /^(localhost|127\.|\[::1\]|.*\.local$)/.test(new URL(base).hostname);
@@ -40,6 +40,11 @@ function filaDocumento(d) {
     pintarBarra();
   });
   const enlace = crear("a", { href: "documentos/" + encodeURIComponent(d.archivo), target: "_blank", rel: "noopener", textContent: d.titulo });
+  enlace.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // abrir en otra pestaña sigue disponible
+    e.preventDefault();
+    abrirVisor(d);
+  });
   return crear("article", { className: "doc" },
     crear("span", { className: "modelo", textContent: d.modelo ? "Mod. " + d.modelo : "Esquema" }),
     crear("label", { className: "casilla" }, casilla),
@@ -72,7 +77,7 @@ function abrir(canal, docs) {
   $("d-junto-casilla").checked = false;
   if (pareja) $("d-junto").querySelector("span").textContent = `Incluir también: ${pareja.titulo}${referencia(pareja, "mod.")}`;
 
-  $("d-titulo").textContent = { telegram: "Enviar por Telegram", correo: "Enviar por correo", qr: "Código QR" }[canal];
+  $("d-titulo").textContent = { telegram: "Enviar por Telegram", correo: "Enviar por Outlook", qr: "Código QR" }[canal];
   $("d-envio").hidden = canal === "qr";
   $("d-qr").hidden = canal !== "qr";
   $("d-aviso").hidden = !esLocal;
@@ -80,7 +85,7 @@ function abrir(canal, docs) {
   $("d-error").textContent = "";
   $("d-destino").hidden = $("d-destino-txt").hidden = canal !== "correo";
   $("d-nota-telegram").hidden = canal !== "telegram";
-  $("d-enviar").textContent = canal === "correo" ? "Abrir el correo" : "Abrir Telegram";
+  $("d-enviar").textContent = canal === "correo" ? "Abrir Outlook" : "Abrir Telegram";
   actualizar();
   $("dialogo").showModal();
 }
@@ -126,7 +131,13 @@ function enviar(ev) {
   } else {
     if (destino && !$("d-destino").checkValidity()) return fallo("Revisa la dirección: debe ser como nombre@ejemplo.es.");
     const asunto = docsActuales.length === 1 ? docsActuales[0].titulo : "Documentos solicitados";
-    location.href = `mailto:${encodeURIComponent(destino).replace("%40", "@")}?subject=${encodeURIComponent(asunto)}&body=${mensaje.replace(/%0A/g, "%0D%0A")}`;
+    const datos = `to=${encodeURIComponent(destino)}&subject=${encodeURIComponent(asunto)}&body=${mensaje}`;
+    if (/Android|iPhone|iPad/.test(navigator.userAgent)) {
+      location.href = "ms-outlook://compose?" + datos;
+    } else {
+      const web = CONFIG.outlook === "personal" ? "https://outlook.live.com/mail/0/" : "https://outlook.office.com/mail/";
+      window.open(`${web}deeplink/compose?${datos}`, "_blank", "noopener");
+    }
   }
 }
 
@@ -182,6 +193,67 @@ async function imprimir() {
   print();
 }
 addEventListener("afterprint", () => document.body.classList.remove("imprime-cartel"));
+
+/* ---------- Visor de PDF ---------- */
+let tareaPdf = null, turnoVisor = 0;
+
+async function abrirVisor(d) {
+  const mio = ++turnoVisor;
+  const ruta = new URL("documentos/" + encodeURIComponent(d.archivo), document.baseURI).href;
+  const zona = $("v-paginas");
+  $("v-titulo").textContent = d.titulo;
+  $("v-descargar").href = ruta;
+  $("v-descargar").download = d.archivo;
+  zona.replaceChildren(crear("p", { textContent: "Cargando el documento…" }));
+  $("visor").showModal();
+  zona.scrollTop = 0;
+  history.pushState({ visor: true }, ""); // así el botón Atrás del móvil cierra el visor
+  try {
+    const pdfjs = await import("./pdfjs/pdf.min.mjs");
+    if (mio !== turnoVisor) return;
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs/pdf.worker.min.mjs", document.baseURI).href;
+    tareaPdf = pdfjs.getDocument({ url: ruta, standardFontDataUrl: new URL("pdfjs/standard_fonts/", document.baseURI).href });
+    const pdf = await tareaPdf.promise;
+    if (mio === turnoVisor) zona.replaceChildren();
+    for (let n = 1; n <= pdf.numPages && mio === turnoVisor; n++) {
+      const pagina = await pdf.getPage(n);
+      const ancho = Math.min(zona.clientWidth, 896) * Math.max(2, devicePixelRatio || 1);
+      const vista = pagina.getViewport({ scale: Math.min(ancho, 2000) / pagina.getViewport({ scale: 1 }).width });
+      const lienzo = crear("canvas", { width: Math.round(vista.width), height: Math.round(vista.height) });
+      lienzo.setAttribute("role", "img");
+      lienzo.setAttribute("aria-label", `Página ${n} de ${pdf.numPages}`);
+      if (mio !== turnoVisor) return;
+      zona.append(lienzo);
+      await pagina.render({ canvasContext: lienzo.getContext("2d"), viewport: vista }).promise;
+    }
+  } catch (e) {
+    if (mio !== turnoVisor) return; // se cerró mientras cargaba
+    console.error(e);
+    zona.replaceChildren(crear("p", { textContent: "No se ha podido mostrar el documento aquí. Pulsa «Descargar» para abrirlo." }));
+  }
+}
+
+// Cerrar = retroceder en el historial; el visor se cierra al completarse, así nunca se retrocede dos veces.
+let retrocediendo = false;
+function cerrarVisor() {
+  if (retrocediendo) return;
+  if (!history.state?.visor) return $("visor").close();
+  retrocediendo = true;
+  history.back();
+}
+$("v-cerrar").addEventListener("click", cerrarVisor);
+$("visor").addEventListener("cancel", (e) => { e.preventDefault(); cerrarVisor(); }); // tecla Esc
+$("visor").addEventListener("close", () => {
+  turnoVisor++;
+  tareaPdf?.destroy();
+  tareaPdf = null;
+  $("v-paginas").replaceChildren();
+});
+addEventListener("popstate", () => {
+  retrocediendo = false;
+  if ($("visor").open) $("visor").close();
+});
+if (history.state?.visor) history.replaceState(null, "");
 
 /* ---------- Arranque ---------- */
 const pedidos = (new URLSearchParams(location.search).get("d") || "").split(",").map((id) => porId.get(id)).filter(Boolean);
