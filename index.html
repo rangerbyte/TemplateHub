@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentos de montes y medio ambiente</title>
+<meta name="description" content="Impresos y esquemas de quemas, cambio de uso forestal, madera y daños de lobo en Castilla y León, para descargar o compartir por Telegram, correo o código QR.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d24'/%3E%3Cpath d='M9 6h10l5 5v15H9z' fill='%23fff'/%3E%3Cpath d='M12 15h9M12 19h9M12 23h5' stroke='%230b3d24' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="cabecera">
+  <div>
+    <h1 id="titulo">Documentos de montes y medio ambiente</h1>
+    <p id="intro">Envía un impreso o esquema por Telegram o correo, o enseña su código QR. Marca varios para enviarlos juntos.</p>
+  </div>
+  <button type="button" class="boton" id="qr-todos">QR de todos los documentos</button>
+  <a class="boton" id="ver-todos" href="./" hidden>Ver todos los documentos</a>
+</header>
+
+<main id="lista"><noscript>Esta página necesita JavaScript. Los PDF están en la carpeta «documentos».</noscript></main>
+
+<footer>
+  <p>Página no oficial. Los impresos son de la Junta de Castilla y León, y los esquemas, resúmenes orientativos sin valor jurídico. Comprueba la versión vigente en
+  <a href="https://www.tramitacastillayleon.jcyl.es" target="_blank" rel="noopener">tramitacastillayleon.jcyl.es</a>.</p>
+</footer>
+
+<div class="barra" id="barra" role="region" aria-label="Documentos marcados" hidden>
+  <strong id="cuenta" aria-live="polite"></strong>
+  <div class="acciones" id="barra-acciones"></div>
+  <button type="button" class="enlace" id="desmarcar">Desmarcar</button>
+</div>
+
+<dialog id="dialogo" aria-labelledby="d-titulo">
+  <div class="d-cabecera">
+    <h2 id="d-titulo"></h2>
+    <button type="button" class="enlace" id="d-cerrar">Cerrar</button>
+  </div>
+  <ul id="d-docs"></ul>
+  <label class="junto" id="d-junto" hidden><input type="checkbox" id="d-junto-casilla"> <span></span></label>
+  <p class="aviso" id="d-aviso" hidden>Estás usando una copia local: este enlace no se abrirá en otros dispositivos hasta que publiques la app o rellenes <code>urlPublica</code> en <code>documentos.js</code>.</p>
+
+  <form id="d-envio" novalidate>
+    <label for="d-destino" id="d-destino-txt"></label>
+    <input type="email" id="d-destino" autocomplete="off" aria-describedby="d-error">
+    <p class="error" id="d-error" role="alert"></p>
+    <label for="d-mensaje">Mensaje</label>
+    <textarea id="d-mensaje" rows="7"></textarea>
+    <p class="nota" id="d-nota-telegram" hidden>El enlace se añade solo, delante del mensaje. Eliges el contacto o grupo en Telegram.</p>
+    <div class="botones">
+      <button class="boton principal" id="d-enviar"></button>
+      <button type="button" class="boton" id="d-adjuntar" hidden>Enviar el PDF adjunto</button>
+    </div>
+    <p class="nota" id="d-nota" hidden>«Enviar el PDF adjunto» abre el menú de compartir del dispositivo; allí eliges la aplicación y el contacto.</p>
+  </form>
+
+  <div id="d-qr">
+    <canvas id="d-canvas" role="img" aria-label="Código QR"></canvas>
+    <p class="url" id="d-url"></p>
+    <div class="botones">
+      <button type="button" class="boton principal" id="d-copiar">Copiar enlace</button>
+      <button type="button" class="boton" id="d-png">Descargar imagen</button>
+      <button type="button" class="boton" id="d-imprimir">Imprimir cartel</button>
+    </div>
+  </div>
+</dialog>
+
+<section id="cartel" aria-hidden="true"><h2></h2><img alt=""><p>Escanea el código con la cámara del móvil</p><small></small></section>
+
+<script src="documentos.js"></script>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
