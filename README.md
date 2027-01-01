@@ -26,7 +26,7 @@ Con una cuenta gratuita, el repositorio tiene que ser público. Los enlaces y lo
 ## Añadir o cambiar un documento
 
 1. Copia el PDF en `documentos/`. **Nunca impresos rellenados**: todo lo que haya ahí será público.
-2. Añade su ficha en `documentos.js`, siguiendo las que ya hay. En los esquemas se omite `modelo`.
+2. Añade su ficha en `documentos.js`, siguiendo las que ya hay. Si tiene `modelo`, sale en «Modelos de impresos»; si se omite, en «Esquemas».
 
 Para actualizar una versión, sustituye el PDF conservando el nombre del archivo; los QR ya impresos seguirán funcionando.
 

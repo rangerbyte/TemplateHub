@@ -49,16 +49,26 @@ function filaDocumento(d) {
     crear("span", { className: "modelo", textContent: d.modelo ? "Mod. " + d.modelo : "Esquema" }),
     crear("label", { className: "casilla" }, casilla),
     crear("div", { className: "texto" },
-      crear("h3", {}, enlace),
+      crear("h4", {}, enlace),
       crear("p", { textContent: `${d.detalle} PDF, ${d.paginas} ${d.paginas === 1 ? "página" : "páginas"}.` })),
     crear("div", { className: "acciones" }, ...botonesCanal(() => [d], d.titulo)));
 }
 
+// Dos secciones, impresos (con número de modelo) y esquemas, cada una agrupada por temas.
 function pintarLista(docs) {
+  $("lista").replaceChildren(
+    ...seccion("Modelos de impresos", docs.filter((d) => d.modelo)),
+    ...seccion("Esquemas", docs.filter((d) => !d.modelo)));
+}
+
+function seccion(titulo, docs) {
+  if (!docs.length) return [];
   const grupos = new Map();
   docs.forEach((d) => grupos.set(d.grupo, [...(grupos.get(d.grupo) || []), d]));
-  $("lista").replaceChildren(...[...grupos].map(([nombre, ds]) =>
-    crear("section", { className: "grupo" }, crear("h2", { textContent: nombre }), ...ds.map(filaDocumento))));
+  return [crear("section", { className: "seccion" },
+    crear("h2", { textContent: titulo }),
+    ...[...grupos].map(([nombre, ds]) =>
+      crear("section", { className: "grupo" }, crear("h3", { textContent: nombre }), ...ds.map(filaDocumento))))];
 }
 
 function pintarBarra() {
@@ -208,6 +218,8 @@ async function abrirVisor(d) {
   $("visor").showModal();
   zona.scrollTop = 0;
   history.pushState({ visor: true }, ""); // así el botón Atrás del móvil cierra el visor
+  // Con index.html abierto sin servidor, el navegador bloquea PDF.js: se usa su propio visor.
+  if (location.protocol === "file:") return mostrarNativo(d, ruta);
   try {
     const pdfjs = await import("./pdfjs/pdf.min.mjs");
     if (mio !== turnoVisor) return;
@@ -229,8 +241,14 @@ async function abrirVisor(d) {
   } catch (e) {
     if (mio !== turnoVisor) return; // se cerró mientras cargaba
     console.error(e);
-    zona.replaceChildren(crear("p", { textContent: "No se ha podido mostrar el documento aquí. Pulsa «Descargar» para abrirlo." }));
+    mostrarNativo(d, ruta);
   }
+}
+
+function mostrarNativo(d, ruta) {
+  $("v-paginas").replaceChildren(navigator.pdfViewerEnabled
+    ? crear("iframe", { src: ruta, title: d.titulo })
+    : crear("p", { textContent: "No se ha podido mostrar el documento aquí. Pulsa «Descargar» para abrirlo." }));
 }
 
 // Cerrar = retroceder en el historial; el visor se cierra al completarse, así nunca se retrocede dos veces.
